@@ -1,0 +1,73 @@
+---
+# -------------------------
+# Install Docker (official repo, not Ubuntu's snap version)
+# -------------------------
+
+- name: Create Docker apt keyring directory
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download Docker GPG key
+  get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+
+- name: Add Docker apt repository
+  apt_repository:
+    repo: >-
+      deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/ubuntu
+      {{ ansible_distribution_release }} stable
+    state: present
+    filename: docker
+
+- name: Install Docker packages
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    update_cache: true
+    state: present
+
+# -------------------------
+# Rootless Docker setup
+# -------------------------
+
+- name: Install rootless Docker prerequisites
+  apt:
+    name:
+      - uidmap
+      - dbus-user-session
+      - fuse-overlayfs
+    state: present
+
+- name: Enable lingering for server user (allows rootless Docker to start on boot)
+  command: loginctl enable-linger {{ server_user }}
+  changed_when: false
+
+- name: Run rootless Docker setup script
+  become: false
+  command: dockerd-rootless-setuptool.sh install
+  args:
+    creates: /home/{{ server_user }}/.config/systemd/user/docker.service
+
+- name: Set DOCKER_HOST in .bashrc so CLI uses rootless socket
+  become: false
+  lineinfile:
+    path: /home/{{ server_user }}/.bashrc
+    line: "export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock"
+    state: present
+
+- name: Start rootless Docker service
+  become: false
+  systemd:
+    name: docker
+    state: started
+    enabled: true
+    scope: user

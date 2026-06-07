@@ -1,0 +1,32 @@
+---
+- name: Write GitHub deploy key
+  become: false
+  copy:
+    content: "{{ vault_github_deploy_key }}"
+    dest: /home/{{ server_user }}/.ssh/server_deploy_key
+    mode: '0600'
+
+- name: Configure SSH to use deploy key for GitHub
+  become: false
+  blockinfile:
+    path: /home/{{ server_user }}/.ssh/config
+    block: |
+      Host github.com
+        IdentityFile ~/.ssh/server_deploy_key
+        StrictHostKeyChecking accept-new
+    create: true
+    mode: '0600'
+    
+- name: Clone compose repository
+  become: false
+  git:
+    repo: "{{ vault_compose_repo }}"
+    dest: "{{ docker_compose_dir }}"
+    version: main
+    accept_hostkey: true
+
+- name: Create Docker proxy network
+  become: false
+  community.docker.docker_network:
+    name: proxy
+    state: present

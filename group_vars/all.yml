@@ -1,0 +1,14 @@
+server_user: "{{ vault_server_user }}"
+
+docker_compose_dir: /opt/docker/compose
+docker_data_dir: /opt/docker/data
+
+compose_repo: "{{ vault_compose_repo }}"
+
+docker_services:
+  - caddy
+  - authelia
+  - adguard
+  - actual
+  - audiobookshelf
+  - navidrome

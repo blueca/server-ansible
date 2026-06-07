@@ -1,0 +1,10 @@
+---
+- name: Configure home server
+  hosts: homeserver
+  become: true
+
+  roles:
+  - { role: base,        tags: base }
+  - { role: docker,      tags: docker }
+  - { role: directories, tags: directories }
+  # - { role: deploy,      tags: deploy }
