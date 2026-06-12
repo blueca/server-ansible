@@ -9,6 +9,7 @@ docker_services:
   - caddy
   - authelia
   - adguard
-  - actual
+  - actual-budget
   - audiobookshelf
   - navidrome
+  - dashy
